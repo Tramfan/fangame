@@ -7,10 +7,7 @@ public static class GameRunContext
         get;
         private set;
     }
-public static void ResetScore()
-{
-    SetScore(0);
-}
+
 public static GameDifficulty Difficulty
 {
     get;
@@ -52,6 +49,15 @@ public static GameDifficulty Difficulty
 }
 
 public static event Action<long> ScoreChanged;
+ public static int PointItemCount { get; private set; }
+
+    public static event Action<int> PointItemCountChanged;
+
+    public static void CollectPointItem()
+    {
+        PointItemCount++;
+        PointItemCountChanged?.Invoke(PointItemCount);
+    }
     public static bool HasDifficulty
     {
         get;
@@ -75,18 +81,26 @@ public static event Action<long> ScoreChanged;
         HasCharacter &&
         HasShotType;
 
-    public static void BeginNewRun()
+ public static void BeginNewRun()
     {
-        
         Seed = CreateTimeSeed();
-ResetScore();
+        ResetScore();
         Difficulty = GameDifficulty.Normal;
 
         ClearLoadout();
-
         HasDifficulty = false;
     }
 
+    public static void ResetScore()
+    {
+        if (PointItemCount != 0)
+        {
+            PointItemCount = 0;
+            PointItemCountChanged?.Invoke(PointItemCount);
+        }
+
+        SetScore(0);
+    }
     public static void SelectDifficulty(
         GameDifficulty difficulty
     )

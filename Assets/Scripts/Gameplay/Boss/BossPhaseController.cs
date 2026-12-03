@@ -19,7 +19,13 @@ public sealed class BossPhaseController : MonoBehaviour
 
         [SerializeField]
         private Vector2 position;
+ [SerializeField, Min(0)]
+        [Tooltip("Ticks to reach the phase position. Zero uses Boss Mover speed.")]
+        private int moveDurationTicks;
 
+        [SerializeField]
+        [Tooltip("Movement progress over normalized time (0 to 1). Empty uses smoothstep.")]
+        private AnimationCurve moveEaseCurve;
         public int MaxHealth =>
             Mathf.Max(1, maxHealth);
 
@@ -31,6 +37,9 @@ public sealed class BossPhaseController : MonoBehaviour
 
         public Vector2 Position =>
             position;
+            public int MoveDurationTicks => moveDurationTicks;
+
+        public AnimationCurve MoveEaseCurve => moveEaseCurve;
     }
 
     [SerializeField]
@@ -137,7 +146,16 @@ public event Action<BossPhaseController> Completed;
 
         health.SetInvulnerable(true);
 
-        mover.MoveTo(phases[phaseIndex].Position);
+          Phase phase = phases[phaseIndex];
+
+        if (phase.MoveDurationTicks > 0)
+        {
+            mover.MoveTo(phase.Position, phase.MoveDurationTicks, phase.MoveEaseCurve);
+        }
+        else
+        {
+            mover.MoveTo(phase.Position);
+        }
     }
 
     private void HandleDestinationReached()

@@ -1,0 +1,369 @@
+diff --git a/Assets/Scripts/Gameplay/Combat/BulletVolleyEmitter.cs b/Assets/Scripts/Gameplay/Combat/BulletVolleyEmitter.cs
+index c0bb54f..c74d1f8 100644
+--- a/Assets/Scripts/Gameplay/Combat/BulletVolleyEmitter.cs
++++ b/Assets/Scripts/Gameplay/Combat/BulletVolleyEmitter.cs
+@@ -1,4 +1,7 @@
+ using UnityEngine;
++#if UNITY_EDITOR
++using System.Collections.Generic;
++#endif
+ 
+ [DisallowMultipleComponent]
+ public sealed class BulletVolleyEmitter : MonoBehaviour
+@@ -209,13 +212,7 @@ public sealed class BulletVolleyEmitter : MonoBehaviour
+                 return false;
+             }
+ 
+-            Vector2 toTarget = (Vector2)target.position - origin;
+-
+-            if (toTarget.sqrMagnitude > 0.000001f)
+-            {
+-                directionAngle =
+-                    Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg;
+-            }
++            directionAngle = GetAimAngle(origin);
+         }
+ 
+         GameplayRandom random = GameplayRandom.Instance;
+@@ -241,24 +238,13 @@ public sealed class BulletVolleyEmitter : MonoBehaviour
+         int resolvedChildDelay = childVolleyDelayTicks.ResolveMin(difficulty, 1);
+         Color resolvedTint = BulletColorUtility.Resolve(bulletColor, bulletTint);
+ 
+-        float firstAngle = directionAngle + angleOffsetDegrees;
+-        float bulletAngleStep = 0f;
+-
+-        if (shape == VolleyShape.Ring)
+-        {
+-            bulletAngleStep = 360f / count;
+-        }
+-        else if (count > 1)
+-        {
+-            float spread = fanSpreadDegrees.ResolveClamped(
+-                difficulty,
+-                0f,
+-                360f
+-            );
+-
+-            firstAngle -= spread * 0.5f;
+-            bulletAngleStep = spread / (count - 1);
+-        }
++        GetVolleyAngles(
++            difficulty,
++            count,
++            directionAngle + angleOffsetDegrees,
++            out float firstAngle,
++            out float bulletAngleStep
++        );
+ 
+         bool spawnedAny = false;
+ 
+@@ -278,12 +264,7 @@ public sealed class BulletVolleyEmitter : MonoBehaviour
+                     bulletAngleStep * bulletIndex +
+                     RandomOffset(random, angleJitterDegrees);
+ 
+-                float radians = angle * Mathf.Deg2Rad;
+-
+-                Vector2 direction = new(
+-                    Mathf.Cos(radians),
+-                    Mathf.Sin(radians)
+-                );
++                Vector2 direction = DirectionFromAngle(angle);
+ 
+                 // Спільна випадкова поправка зберігає крок швидкості.
+                 float stackBaseSpeed = Mathf.Max(
+@@ -336,6 +317,166 @@ public sealed class BulletVolleyEmitter : MonoBehaviour
+         return spawnedAny;
+     }
+ 
++    private float GetAimAngle(Vector2 origin)
++    {
++        Vector2 toTarget = (Vector2)target.position - origin;
++
++        return toTarget.sqrMagnitude > 0.000001f
++            ? Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg
++            : baseAngleDegrees;
++    }
++
++    private void GetVolleyAngles(
++        GameDifficulty difficulty,
++        int count,
++        float centerAngle,
++        out float firstAngle,
++        out float angleStep
++    )
++    {
++        firstAngle = centerAngle;
++        angleStep = 0f;
++
++        if (shape == VolleyShape.Ring)
++        {
++            angleStep = 360f / count;
++        }
++        else if (count > 1)
++        {
++            float spread = fanSpreadDegrees.ResolveClamped(difficulty, 0f, 360f);
++            firstAngle -= spread * 0.5f;
++            angleStep = spread / (count - 1);
++        }
++    }
++
++    private static Vector2 DirectionFromAngle(float angle)
++    {
++        float radians = angle * Mathf.Deg2Rad;
++        return new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
++    }
++
++#if UNITY_EDITOR
++    public bool ScenePreviewUsesBaseAngle => aimAtPlayer && target == null;
++
++    public bool TryBuildScenePreview(
++        GameDifficulty difficulty,
++        float ageSeconds,
++        int bulletLimit,
++        List<Vector2> directions,
++        List<Vector2> positions,
++        out bool truncated
++    )
++    {
++        directions.Clear();
++        positions.Clear();
++        truncated = false;
++
++        if (difficulty < minimumDifficulty)
++        {
++            return false;
++        }
++
++        // Показуємо один залп без випадкових поправок і зміщення повторювача.
++        Vector2 origin = transform.position;
++        float centerAngle = aimAtPlayer && target != null
++            ? GetAimAngle(origin)
++            : baseAngleDegrees;
++        int count = bulletCount.ResolveMin(difficulty, 1);
++        int groups = groupCount.ResolveMin(difficulty, 1);
++        int layers = speedLayerCount.ResolveMin(difficulty, 1);
++        float baseSpeed = bulletSpeed.ResolveMin(difficulty, 0f);
++        float layerStep = speedLayerStep.ResolveMin(difficulty, 0f);
++        GetVolleyAngles(
++            difficulty, count, centerAngle, out float firstAngle, out float angleStep
++        );
++
++        for (int groupIndex = 0; groupIndex < groups; groupIndex++)
++        {
++            float groupOffset = groupAngleStepDegrees * groupIndex;
++
++            for (int bulletIndex = 0; bulletIndex < count; bulletIndex++)
++            {
++                if (positions.Count >= bulletLimit)
++                {
++                    truncated = true;
++                    return true;
++                }
++
++                float angle = firstAngle + groupOffset + angleStep * bulletIndex;
++                Vector2 direction = DirectionFromAngle(angle).normalized;
++                directions.Add(direction);
++
++                int visibleLayers = Mathf.Min(layers, bulletLimit - positions.Count);
++
++                for (int layerIndex = 0; layerIndex < visibleLayers; layerIndex++)
++                {
++                    float speed = baseSpeed + layerStep * layerIndex;
++                    positions.Add(
++                        EvaluatePreviewPosition(origin, direction, speed, ageSeconds)
++                    );
++                }
++
++                if (visibleLayers < layers)
++                {
++                    truncated = true;
++                    return true;
++                }
++            }
++        }
++
++        return true;
++    }
++
++    private Vector2 EvaluatePreviewPosition(
++        Vector2 origin,
++        Vector2 direction,
++        float speed,
++        float ageSeconds
++    )
++    {
++        if (bulletMotion == null)
++        {
++            return origin + direction * (speed * ageSeconds);
++        }
++
++        Vector2 position;
++
++        switch (bulletMotion.MotionType)
++        {
++            case BulletMotionType.Sine:
++                MotionMath.EvaluateSine(
++                    origin, direction, speed, bulletMotion.SineAmplitude,
++                    bulletMotion.SinePeriodSeconds, ageSeconds, out position, out _,
++                    acceleration: bulletMotion.Acceleration,
++                    accelerationPower: bulletMotion.AccelerationPower,
++                    minimumSpeed: bulletMotion.MinimumSpeed
++                );
++                break;
++
++            case BulletMotionType.Spiral:
++                MotionMath.EvaluateSpiral(
++                    origin, direction, speed, bulletMotion.SpiralAngularSpeedDegreesPerSecond,
++                    ageSeconds, out position, out _,
++                    acceleration: bulletMotion.Acceleration,
++                    accelerationPower: bulletMotion.AccelerationPower,
++                    minimumSpeed: bulletMotion.MinimumSpeed
++                );
++                break;
++
++            default:
++                MotionMath.EvaluateLinear(
++                    origin, direction, speed, bulletMotion.Acceleration, ageSeconds,
++                    out position, out _,
++                    accelerationPower: bulletMotion.AccelerationPower,
++                    minimumSpeed: bulletMotion.MinimumSpeed
++                );
++                break;
++        }
++
++        return position;
++    }
++#endif
++
+     private static float RandomOffset(
+         GameplayRandom random,
+         float maximum
+@@ -354,4 +495,4 @@ public sealed class BulletVolleyEmitter : MonoBehaviour
+     {
+         Fire();
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/Assets/Scripts/Gameplay/Editor/BulletVolleyEmitterEditor.cs b/Assets/Scripts/Gameplay/Editor/BulletVolleyEmitterEditor.cs
+new file mode 100644
+index 0000000..353fa0c
+--- /dev/null
++++ b/Assets/Scripts/Gameplay/Editor/BulletVolleyEmitterEditor.cs
+@@ -0,0 +1,116 @@
++using System.Collections.Generic;
++using UnityEditor;
++using UnityEngine;
++
++[CustomEditor(typeof(BulletVolleyEmitter))]
++[CanEditMultipleObjects]
++public sealed class BulletVolleyEmitterEditor : Editor
++{
++    private const int BulletLimit = 512;
++    private const float PreviewSeconds = 0.5f;
++
++    private static readonly Color OriginColor = new(1f, 0.7f, 0.2f);
++    private static readonly Color DirectionColor = new(0.3f, 0.85f, 1f, 0.5f);
++    private static readonly Color BulletColor = new(0.3f, 0.85f, 1f);
++
++    private readonly List<Vector2> directions = new();
++    private readonly List<Vector2> positions = new();
++
++    private bool showPreview = true;
++    private GameDifficulty previewDifficulty = GameDifficulty.Normal;
++
++    public override void OnInspectorGUI()
++    {
++        bool emitterChanged = DrawDefaultInspector();
++
++        if (EditorApplication.isPlayingOrWillChangePlaymode)
++        {
++            return;
++        }
++
++        EditorGUILayout.Space();
++        EditorGUI.BeginChangeCheck();
++        showPreview = EditorGUILayout.ToggleLeft("Scene Volley Preview", showPreview);
++
++        if (showPreview)
++        {
++            previewDifficulty = (GameDifficulty)EditorGUILayout.EnumPopup(
++                "Preview Difficulty",
++                previewDifficulty
++            );
++
++            EditorGUILayout.HelpBox(
++                "Положення куль через 0,5 с після пострілу. Схема показує один залп " +
++                "без випадкового розкиду та зміщень від повторювача чи орбіти.",
++                MessageType.None
++            );
++        }
++
++        if (EditorGUI.EndChangeCheck() || emitterChanged)
++        {
++            SceneView.RepaintAll();
++        }
++    }
++
++    private void OnSceneGUI()
++    {
++        if (!showPreview || EditorApplication.isPlayingOrWillChangePlaymode ||
++            Event.current.type != EventType.Repaint)
++        {
++            return;
++        }
++
++        var emitter = (BulletVolleyEmitter)target;
++        Vector3 origin = (Vector2)emitter.transform.position;
++
++        using var drawingScope = new Handles.DrawingScope(Matrix4x4.identity);
++
++        if (!emitter.TryBuildScenePreview(
++            previewDifficulty, PreviewSeconds, BulletLimit, directions, positions,
++            out bool truncated
++        ))
++        {
++            Handles.Label(origin, $"{previewDifficulty}: залп вимкнено для цієї складності");
++            return;
++        }
++
++        float originHandleSize = HandleUtility.GetHandleSize(origin);
++        Handles.color = DirectionColor;
++
++        foreach (Vector2 direction in directions)
++        {
++            Handles.DrawLine(
++                origin, origin + (Vector3)direction * (originHandleSize * 0.5f)
++            );
++        }
++
++        Handles.color = BulletColor;
++
++        foreach (Vector2 position in positions)
++        {
++            Handles.DotHandleCap(
++                0, position, Quaternion.identity,
++                HandleUtility.GetHandleSize(position) * 0.035f, EventType.Repaint
++            );
++        }
++
++        Handles.color = OriginColor;
++        Handles.DotHandleCap(
++            0, origin, Quaternion.identity, originHandleSize * 0.055f, EventType.Repaint
++        );
++
++        string label = $"{previewDifficulty} · 0,5 с";
++
++        if (emitter.ScenePreviewUsesBaseAngle)
++        {
++            label += "\nБез Target: показано Base Angle Degrees";
++        }
++
++        if (truncated)
++        {
++            label += $"\nПоказано перші {BulletLimit} куль";
++        }
++
++        Handles.Label(origin, label);
++    }
++}

@@ -18,7 +18,41 @@ public sealed class DifficultyValueDrawer : PropertyDrawer
         new("H", "Hard"),
         new("L", "Lunatic")
     };
+private static GUIStyle[] shortLabelStyles;
+private static bool cachedDarkSkin;
 
+private static GUIStyle GetShortLabelStyle(int index)
+{
+    bool darkSkin = EditorGUIUtility.isProSkin;
+
+    if (shortLabelStyles == null || cachedDarkSkin != darkSkin)
+    {
+        // Для світлої теми використовуємо темніші відтінки.
+        shortLabelStyles = new[]
+        {
+            CreateShortLabelStyle(darkSkin
+                ? new Color32(125, 201, 255, 255)
+                : new Color32(0, 84, 140, 255)),
+            CreateShortLabelStyle(darkSkin
+                ? new Color32(255, 202, 108, 255)
+                : new Color32(126, 75, 0, 255)),
+            CreateShortLabelStyle(darkSkin
+                ? new Color32(255, 151, 151, 255)
+                : new Color32(158, 40, 57, 255))
+        };
+
+        cachedDarkSkin = darkSkin;
+    }
+
+    return shortLabelStyles[index];
+}
+
+private static GUIStyle CreateShortLabelStyle(Color color)
+{
+    var style = new GUIStyle(EditorStyles.boldLabel);
+    style.normal.textColor = color;
+    return style;
+}
     public override void OnGUI(
         Rect position,
         SerializedProperty property,
@@ -61,7 +95,11 @@ public sealed class DifficultyValueDrawer : PropertyDrawer
                 contentRect.height
             );
 
-            EditorGUI.LabelField(labelRect, ShortLabels[i]);
+            EditorGUI.LabelField(
+    labelRect,
+    ShortLabels[i],
+    GetShortLabelStyle(i)
+);
 
             SerializedProperty subProperty =
                 property.FindPropertyRelative(FieldNames[i]);

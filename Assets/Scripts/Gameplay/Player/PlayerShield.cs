@@ -28,6 +28,7 @@ public sealed class PlayerShield : MonoBehaviour
 
     [SerializeField]
     private PlayerPower playerPower;
+      private PlayerState playerState;
 
     [SerializeField]
     private Collider2D shieldCollider;
@@ -42,7 +43,9 @@ public sealed class PlayerShield : MonoBehaviour
     }
 
     private void Awake()
+    
     {
+        playerState = GetComponentInParent<PlayerState>();
         if (inputSource == null)
         {
             inputSource =
@@ -95,7 +98,9 @@ public sealed class PlayerShield : MonoBehaviour
 
     private void FixedUpdate()
     {
-        bool shouldBeActive =
+  bool shouldBeActive =
+            playerState != null &&
+            playerState.UsesReflectShield &&
             inputSource.ShieldHeld &&
             playerPower.HasPower;
 

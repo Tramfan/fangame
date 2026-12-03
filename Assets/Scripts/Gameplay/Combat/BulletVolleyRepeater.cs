@@ -129,11 +129,7 @@ public sealed class BulletVolleyRepeater : MonoBehaviour
             }
         }
 
-        float angleOffset =
-            inheritedAngleOffset +
-            initialAngleOffsetDegrees +
-            angleStepDegrees * firedCount +
-            rotationSpeedDegreesPerSecond * attackTime;
+        float angleOffset = GetAngleOffset(inheritedAngleOffset, firedCount, attackTime);
 
         volleyEmitter.Fire(angleOffset);
         firedCount++;
@@ -159,6 +155,43 @@ public sealed class BulletVolleyRepeater : MonoBehaviour
             ticksUntilFire = intervalTicks.ResolveMin(difficulty, 1);
         }
     }
+
+    private float GetAngleOffset(float inheritedOffset, int volleyIndex, float attackTime)
+    {
+        return inheritedOffset +
+            initialAngleOffsetDegrees +
+            angleStepDegrees * volleyIndex +
+            rotationSpeedDegreesPerSecond * attackTime;
+    }
+
+#if UNITY_EDITOR
+    public (float First, float? Second) GetScenePreviewAngleOffsets(
+        BulletVolleyEmitter emitter, GameDifficulty difficulty
+    )
+    {
+        if (!enabled || volleyEmitter != emitter)
+        {
+            return (0f, null);
+        }
+
+        // FixedUpdate бере час до зменшення лічильника затримки.
+        int firstFireTick = Mathf.Max(1, initialDelayTicks) - 1;
+        float firstOffset = GetAngleOffset(0f, 0, firstFireTick * Time.fixedDeltaTime);
+        bool seriesEndsAfterFirst = repeatCount.ResolveMin(difficulty, 1) == 1;
+
+        if (seriesEndsAfterFirst && !repeatForever)
+        {
+            return (firstOffset, null);
+        }
+
+        int nextDelay = seriesEndsAfterFirst
+            ? seriesDelayTicks.ResolveMin(difficulty, 1)
+            : intervalTicks.ResolveMin(difficulty, 1);
+        int secondFireTick = firstFireTick + nextDelay;
+        float secondOffset = GetAngleOffset(0f, 1, secondFireTick * Time.fixedDeltaTime);
+        return (firstOffset, secondOffset);
+    }
+#endif
 
     [ContextMenu("Play Test Series")]
     private void PlayTestSeries()

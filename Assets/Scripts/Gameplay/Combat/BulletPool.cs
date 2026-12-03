@@ -168,6 +168,23 @@ public sealed class BulletPool : MonoBehaviour
         activeCount = 0;
         hasDeadSlotsInActive = false;
     }
+    public void ClearEnemyBullets()
+    {
+        for (int index = 0; index < activeCount; index++)
+        {
+            Bullet bullet = activeBullets[index];
+
+            if (bullet != null && bullet.IsEnemyOwned)
+            {
+                Return(bullet);
+            }
+        }
+
+        if (!isSimulatingTick && hasDeadSlotsInActive)
+        {
+            CompactActiveBullets();
+        }
+    }
 
     internal void Return(Bullet bullet)
     {

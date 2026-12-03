@@ -31,7 +31,10 @@ public sealed class CharacterDefinition : ScriptableObject
 
     [SerializeField, Min(0f)]
     private float focusSpeed = 2f;
+ [SerializeField]
+    private bool usesReflectShield;
 
+    public bool UsesReflectShield => usesReflectShield;
     [Header("Player Animation")]
     [SerializeField]
     private Sprite[] idleSprites;

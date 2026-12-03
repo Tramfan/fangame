@@ -89,7 +89,12 @@ if (shotType.ShootingEnabled &&
     enabled = false;
     return;
 }
+  PlayerState playerState = GetComponent<PlayerState>();
 
+        if (playerState != null)
+        {
+            playerState.ConfigureDefense(character.UsesReflectShield);
+        }
         ApplyCharacter(character);
         ApplyShotType(shotType);
 

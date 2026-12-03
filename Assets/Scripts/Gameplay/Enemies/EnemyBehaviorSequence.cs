@@ -16,35 +16,46 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
         WaitForAttack = 4,
 
         Despawn = 5,
-        FlyDirection = 6
+        FlyDirection = 6,
+        MoveRandomInBounds = 7
     }
 
-    public enum PositionSpace
+      public enum PositionSpace
     {
         World,
         SpawnOffset,
-        StepOffset
+        StepOffset,
+        PlayerOffset
     }
-
     [Serializable]
     private sealed class Step
     {
-
-        public bool smoothMovement = true;
         public StepType type;
-  [Tooltip(
-            "Maximum sideways offset for MoveTo. " +
-            "Positive bends left relative to travel; 0 is straight."
-        )]
-        public float arcOffset;
+
         [Min(1)]
         [Tooltip("Duration of movement or waiting in fixed ticks.")]
         public int durationTicks = 60;
 
+        [Header("Movement Easing")]
+        public bool smoothMovement = true;
+
+        [Tooltip("Movement progress over normalized time (0 to 1). Empty uses Smooth Movement.")]
+        public AnimationCurve easeCurve;
+
         [Header("Move To")]
         public PositionSpace positionSpace;
-
         public Vector2 position;
+
+        [Tooltip("Maximum sideways offset for MoveTo. Positive bends left relative to travel.")]
+        public float arcOffset;
+
+        [Header("Move Random In Bounds")]
+        [Tooltip("World-space rectangle for the random destination.")]
+        public Rect randomBounds = new(-2.5f, 2f, 5f, 1.5f);
+
+        [Min(0f)]
+        [Tooltip("Minimum distance from the position at the start of the step.")]
+        public float minimumDistance = 1f;
 
         [Header("Fly Direction")]
         [Tooltip("World angle: 0 right, 90 up, 180 left, -90 down.")]
@@ -72,9 +83,14 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
     private bool playOnEnable = true;
 
     [SerializeField]
+    [Tooltip("Object to move. Leave empty to move this object.")]
+    private Transform movementRoot;
+
+    [SerializeField]
     private Step[] steps;
 
     private EnemyHealth health;
+    private Transform movingTransform;
 
     private Vector3 spawnPosition;
     private Vector3 stepStartPosition;
@@ -90,12 +106,18 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
 
     private void Awake()
     {
+        movingTransform = movementRoot != null ? movementRoot : transform;
         health = GetComponent<EnemyHealth>();
+
+        if (health == null && movingTransform != transform)
+        {
+            health = movingTransform.GetComponent<EnemyHealth>();
+        }
     }
 
     private void OnEnable()
     {
-        spawnPosition = transform.position;
+        spawnPosition = movingTransform.position;
 
         if (health != null)
         {
@@ -157,22 +179,35 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
             return;
         }
 
-        // За один виклик витрачаємо не більше одного тика руху
-        // або очікування. Миттєві команди не додають затримки.
+        // Рух або очікування витрачають тик. Миттєві команди не додають затримки.
         bool tickConsumed = false;
 
         while (isRunning && stepIndex < steps.Length)
         {
             Step step = steps[stepIndex];
 
-            if (!stepStarted)
+             if (!stepStarted)
             {
+                if (tickConsumed &&
+                    (step.type == StepType.MoveRandomInBounds ||
+                     (step.type == StepType.MoveTo &&
+                      step.positionSpace == PositionSpace.PlayerOffset)))
+                {
+                    return;
+                }
+
                 BeginStep(step);
+
+                if (!isRunning)
+                {
+                    return;
+                }
             }
 
             switch (step.type)
             {
                 case StepType.MoveTo:
+                case StepType.MoveRandomInBounds:
                 {
                     if (tickConsumed)
                     {
@@ -183,27 +218,17 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
                     elapsedTicks++;
 
                     int duration = Mathf.Max(1, step.durationTicks);
-                    float progress = Mathf.Clamp01(
-                        elapsedTicks / (float)duration
+                    float progress = TargetMovementMath.EvaluateProgress(
+                        elapsedTicks, duration, step.easeCurve, step.smoothMovement
                     );
-
-                    if (step.smoothMovement)
-                    {
-                        progress =
-                            progress * progress * (3f - 2f * progress);
-                    }
 
                     Vector3 position = Vector3.Lerp(
-                        stepStartPosition,
-                        stepTargetPosition,
-                        progress
+                        stepStartPosition, stepTargetPosition, progress
                     );
 
-                    if (step.arcOffset != 0f)
+                    if (step.type == StepType.MoveTo && step.arcOffset != 0f)
                     {
-                        Vector3 travel =
-                            stepTargetPosition - stepStartPosition;
-
+                        Vector3 travel = stepTargetPosition - stepStartPosition;
                         float distance = travel.magnitude;
 
                         if (distance > 0.0001f)
@@ -214,17 +239,15 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
                                 0f
                             );
 
-                            // Вигин дорівнює нулю на кінцях
-                            // і досягає максимуму посередині шляху.
-                            float bend =
-                                4f * progress * (1f - progress);
-
-                            position +=
-                                sideways * step.arcOffset * bend;
+                            // Вигин дорівнює нулю на кінцях і досягає максимуму посередині.
+                            float bend = 4f * progress * (1f - progress);
+                            position += sideways * step.arcOffset * bend;
                         }
                     }
 
-                    transform.position = position;
+                    movingTransform.position = elapsedTicks >= duration
+                        ? stepTargetPosition
+                        : position;
 
                     if (elapsedTicks < duration)
                     {
@@ -244,8 +267,7 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
                     tickConsumed = true;
                     elapsedTicks++;
 
-                    float ageSeconds =
-                        elapsedTicks * Time.fixedDeltaTime;
+                    float ageSeconds = elapsedTicks * Time.fixedDeltaTime;
 
                     MotionMath.EvaluateLinear(
                         (Vector2)stepStartPosition,
@@ -255,20 +277,15 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
                         ageSeconds,
                         out Vector2 position,
                         out _,
-                        accelerationPower:
-                            Mathf.Max(1f, step.accelerationPower),
-                        minimumSpeed:
-                            Mathf.Max(0f, step.minimumSpeed)
+                        accelerationPower: Mathf.Max(1f, step.accelerationPower),
+                        minimumSpeed: Mathf.Max(0f, step.minimumSpeed)
                     );
 
-                    transform.position = new Vector3(
-                        position.x,
-                        position.y,
-                        stepStartPosition.z
+                    movingTransform.position = new Vector3(
+                        position.x, position.y, stepStartPosition.z
                     );
 
-                    if (elapsedTicks <
-                        Mathf.Max(1, step.durationTicks))
+                    if (elapsedTicks < Mathf.Max(1, step.durationTicks))
                     {
                         return;
                     }
@@ -286,8 +303,7 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
                     tickConsumed = true;
                     elapsedTicks++;
 
-                    if (elapsedTicks <
-                        Mathf.Max(1, step.durationTicks))
+                    if (elapsedTicks < Mathf.Max(1, step.durationTicks))
                     {
                         return;
                     }
@@ -356,7 +372,7 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
 
         if (isRunning)
         {
-            // Без Despawn ворог залишається в останній точці.
+            // Без Despawn об'єкт залишається в останній точці.
             Stop();
         }
     }
@@ -367,62 +383,82 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
         stepStarted = true;
 
         if (step.type != StepType.MoveTo &&
+            step.type != StepType.MoveRandomInBounds &&
             step.type != StepType.FlyDirection)
         {
             return;
         }
 
-        stepStartPosition = transform.position;
+        stepStartPosition = movingTransform.position;
 
         if (step.type == StepType.FlyDirection)
         {
-            // Напрямок обчислюємо один раз на початку кроку.
             float radians = step.angleDegrees * Mathf.Deg2Rad;
-
-            flightDirection = new Vector2(
-                Mathf.Cos(radians),
-                Mathf.Sin(radians)
-            );
-
+            flightDirection = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
             return;
         }
 
         Vector2 destination;
 
+        if (step.type == StepType.MoveRandomInBounds)
+        {
+            GameplayRandom random = GameplayRandom.Instance;
+
+            if (random == null)
+            {
+                Abort("Move Random In Bounds needs Gameplay Random.");
+                return;
+            }
+
+            if (!TargetMovementMath.TryChooseDestination(
+                stepStartPosition, step.randomBounds, step.minimumDistance,
+                random, out destination
+            ))
+            {
+                Abort("Move Random In Bounds cannot meet Minimum Distance within Random Bounds.");
+                return;
+            }
+
+            stepTargetPosition = new Vector3(destination.x, destination.y, stepStartPosition.z);
+            return;
+        }
+
         switch (step.positionSpace)
         {
             case PositionSpace.SpawnOffset:
-                destination =
-                    (Vector2)spawnPosition + step.position;
+                destination = (Vector2)spawnPosition + step.position;
                 break;
 
             case PositionSpace.StepOffset:
-                destination =
-                    (Vector2)stepStartPosition + step.position;
+                destination = (Vector2)stepStartPosition + step.position;
                 break;
+ case PositionSpace.PlayerOffset:
+            {
+                PlayerArea playerHitbox = PlayerArea.HitboxArea;
 
+                if (playerHitbox == null)
+                {
+                    Abort("Player Offset needs an active player hitbox.");
+                    return;
+                }
+
+                destination = playerHitbox.Center + step.position;
+                break;
+            }
             default:
                 destination = step.position;
                 break;
         }
 
         // Рух відбувається в XY, глибину об'єкта зберігаємо.
-        stepTargetPosition = new Vector3(
-            destination.x,
-            destination.y,
-            stepStartPosition.z
-        );
+        stepTargetPosition = new Vector3(destination.x, destination.y, stepStartPosition.z);
     }
 
     private bool ValidateSequence()
     {
         if (steps == null || steps.Length == 0)
         {
-            Debug.LogError(
-                "Enemy Behavior Sequence has no steps.",
-                this
-            );
-
+            Debug.LogError("Enemy Behavior Sequence has no steps.", this);
             return false;
         }
 
@@ -432,11 +468,7 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
 
             if (step == null)
             {
-                Debug.LogError(
-                    $"Enemy behavior step {index} is missing.",
-                    this
-                );
-
+                Debug.LogError($"Enemy behavior step {index} is missing.", this);
                 return false;
             }
 
@@ -447,11 +479,7 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
 
             if (needsAttack && step.attack == null)
             {
-                Debug.LogError(
-                    $"Enemy behavior step {index} needs an attack repeater.",
-                    this
-                );
-
+                Debug.LogError($"Enemy behavior step {index} needs an attack repeater.", this);
                 return false;
             }
         }
@@ -482,11 +510,7 @@ public sealed class EnemyBehaviorSequence : MonoBehaviour
 
     private void Abort(string message)
     {
-        Debug.LogError(
-            $"Enemy behavior step {stepIndex}: {message}",
-            this
-        );
-
+        Debug.LogError($"Enemy behavior step {stepIndex}: {message}", this);
         Stop();
     }
 }

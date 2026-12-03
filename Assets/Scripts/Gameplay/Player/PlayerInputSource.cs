@@ -11,7 +11,8 @@ public enum PlayerInputButtons : byte
     Right = 1 << 3,
     Focus = 1 << 4,
     Shoot = 1 << 5,
-    Shield = 1 << 6
+    Shield = 1 << 6,
+    Bomb = 1 << 7
 }
 
 [DefaultExecutionOrder(-1000)]
@@ -32,6 +33,7 @@ public sealed class PlayerInputSource : MonoBehaviour
 
     [SerializeField]
     private KeyCode shieldKey = KeyCode.X;
+
 
 private PlayerInputButtons pendingLiveButtons;
 
@@ -100,31 +102,40 @@ public event Action<
     public bool ShieldHeld =>
         IsHeld(PlayerInputButtons.Shield);
 
-    private void Update()
+        private void Update()
     {
         if (IsReplayInput)
         {
             return;
         }
 
-        pendingLiveButtons =
-    ReadLiveInput();
+        // Зберігаємо натискання до найближчого тика симуляції.
+        PlayerInputButtons queuedBomb = pendingLiveButtons & PlayerInputButtons.Bomb;
+        pendingLiveButtons = ReadLiveInput();
+
+        if (Time.timeScale > 0f)
+        {
+            pendingLiveButtons |= queuedBomb;
+
+            if (Input.GetKeyDown(shieldKey))
+            {
+                pendingLiveButtons |= PlayerInputButtons.Bomb;
+            }
+        }
     }
-private void FixedUpdate()
-{
-    if (!IsReplayInput)
+
+    private void FixedUpdate()
     {
-        CurrentButtons =
-            pendingLiveButtons;
+        if (!IsReplayInput)
+        {
+            CurrentButtons = pendingLiveButtons;
+            pendingLiveButtons &= ~PlayerInputButtons.Bomb;
+        }
+
+        InputTickCaptured?.Invoke(SimulationTick, CurrentButtons);
+        SimulationTick++;
     }
 
-    InputTickCaptured?.Invoke(
-        SimulationTick,
-        CurrentButtons
-    );
-
-    SimulationTick++;
-}
     private void OnDisable()
 {
     pendingLiveButtons =

@@ -71,7 +71,7 @@ public sealed class ScorePickup : MonoBehaviour
         GameRunContext.AddScore(
             CalculateValue()
         );
-
+GameRunContext.CollectPointItem();
         Destroy(gameObject);
     }
 

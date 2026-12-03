@@ -75,6 +75,7 @@ public sealed partial class Bullet : MonoBehaviour
 
     internal int PoolIndex { get; set; }
     internal bool IsActiveInPool { get; set; }
+    internal bool IsEnemyOwned => owner == BulletOwner.Enemy;
     internal int SpawnGeneration { get; private set; }
 
     public bool IsPatternControlled =>
