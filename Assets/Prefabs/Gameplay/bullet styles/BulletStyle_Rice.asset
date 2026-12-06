@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BulletStyle_Rice
   m_EditorClassIdentifier: Assembly-CSharp::BulletStyleDefinition
   sprite: {fileID: 21300000, guid: cb0d7dc71f11f0f46b7953061a1186c5, type: 3}
-  material: {fileID: 2100000, guid: 1dc279488c5362c4e974da88d81c92fd, type: 2}
+  material: {fileID: 2100000, guid: aebf8e7affa43a0498014668ff63bbd1, type: 2}
   sortingOrder: 0
   visualScale: 0.2
   alignToMovement: 1

@@ -39,7 +39,8 @@ public sealed partial class Bullet
 
     private bool alignVisualToMovement;
     private float visualRotationOffset;
-
+  private float visualSpinDegreesPerSecond;
+    private float visualSpinAngle;
     private bool isSpawnAppearancePending;
     private Vector2 spawnAppearanceOrigin;
     private Color spawnAppearanceColor;
@@ -142,6 +143,7 @@ public sealed partial class Bullet
 
     internal void OnGrazeCaptureEntered(bool reflectionEnabled)
     {
+        GrazeSparkVFX.EmitAt(position);
         if (!reflectionEnabled || owner != BulletOwner.Enemy)
         {
             return;
@@ -341,26 +343,37 @@ public sealed partial class Bullet
         visualRotationOffset = style != null
             ? style.RotationOffsetDegrees
             : 0f;
+ visualSpinDegreesPerSecond = style != null
+            ? style.VisualSpinDegreesPerSecond
+            : 0f;
 
+        visualSpinAngle = 0f;
         visual.localRotation = originalVisualRotation;
 
         UpdateVisualRotation();
         RefreshVisualJuiceState();
     }
 
-    private void UpdateVisualRotation()
+       private void UpdateVisualRotation()
     {
-        if (!alignVisualToMovement ||
-            spriteRenderer == null ||
-            direction.sqrMagnitude < 0.0001f)
+        if (spriteRenderer == null || spriteRenderer.transform == transform)
         {
             return;
         }
 
-        float angle =
-            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        Transform visual = spriteRenderer.transform;
 
-        spriteRenderer.transform.rotation =
-            Quaternion.Euler(0f, 0f, angle + visualRotationOffset);
+        if (alignVisualToMovement && direction.sqrMagnitude >= 0.0001f)
+        {
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            visual.rotation = Quaternion.Euler(
+                0f, 0f, angle + visualRotationOffset + visualSpinAngle
+            );
+        }
+        else if (visualSpinDegreesPerSecond != 0f)
+        {
+            visual.localRotation = originalVisualRotation *
+                Quaternion.Euler(0f, 0f, visualSpinAngle);
+        }
     }
 }

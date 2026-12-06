@@ -25,7 +25,45 @@ public sealed class BulletPool : MonoBehaviour
     private bool hasDeadSlotsInActive;
 
     public int ActiveCount => activeCount;
+#if UNITY_EDITOR
+    [SerializeField] private bool showBulletHitboxes;
 
+    private void OnDrawGizmos()
+    {
+        if (!Application.isPlaying || !showBulletHitboxes)
+        {
+            return;
+        }
+
+        Color previousColor = Gizmos.color;
+        Gizmos.color = Color.magenta;
+
+        for (int index = 0; index < activeCount; index++)
+        {
+            Bullet bullet = activeBullets[index];
+
+            if (bullet == null || !bullet.IsActiveInPool || !bullet.CollisionEnabled)
+            {
+                continue;
+            }
+
+            Vector3 center = bullet.HitboxWorldCenter;
+            center.z = bullet.transform.position.z;
+            Gizmos.DrawWireSphere(center, bullet.HitboxWorldRadius);
+        }
+PlayerArea playerHitbox = PlayerArea.HitboxArea;
+
+if (playerHitbox != null)
+{
+    Vector3 center = playerHitbox.Center;
+    center.z = playerHitbox.transform.position.z;
+
+    Gizmos.color = Color.cyan;
+    Gizmos.DrawWireSphere(center, playerHitbox.WorldRadius);
+}
+        Gizmos.color = previousColor;
+    }
+#endif
     private void Awake()
     {
         if (bulletPrefab == null)

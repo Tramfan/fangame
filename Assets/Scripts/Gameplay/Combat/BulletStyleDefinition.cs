@@ -35,7 +35,9 @@ public sealed class BulletStyleDefinition : ScriptableObject
     [SerializeField]
     [Tooltip("Angle correction for the sprite's original orientation.")]
     private float rotationOffsetDegrees;
-
+    [SerializeField]
+    [Tooltip("Visual spin in degrees per second. Positive is counterclockwise.")]
+    private float visualSpinDegreesPerSecond;
     [Header("Hitbox")]
     [SerializeField]
     [Tooltip(
@@ -72,4 +74,5 @@ public sealed class BulletStyleDefinition : ScriptableObject
 
     public float RotationOffsetDegrees =>
         rotationOffsetDegrees;
+            public float VisualSpinDegreesPerSecond => visualSpinDegreesPerSecond;
 }

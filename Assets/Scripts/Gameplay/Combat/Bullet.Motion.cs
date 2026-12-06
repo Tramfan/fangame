@@ -126,7 +126,15 @@ public sealed partial class Bullet
                 return;
             }
         }
+  if (visualSpinDegreesPerSecond != 0f)
+        {
+            visualSpinAngle = Mathf.Repeat(
+                visualSpinAngle + visualSpinDegreesPerSecond * Time.fixedDeltaTime,
+                360f
+            );
 
+            UpdateVisualRotation();
+        }
        // Невидимі кулі та кулі під час проявлення ще безпечні.
 if (UpdateSpawnAppearance())
 {

@@ -63,19 +63,20 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 1
-    - _CoreBrightness: 1.15
-    - _CoreSize: 0.55
-    - _CoreSoftness: 0.3
+    - _CoreBrightness: 1.1
+    - _CoreSize: 0.428
+    - _CoreSoftness: 0.274
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
-    - _EdgeSoftness: 0.015
+    - _EdgeSoftness: 0.0643
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
-    - _Length: 0.26
+    - _Length: 0.257
     - _Metallic: 0
     - _Mode: 0
+    - _Notch: 0.45
     - _OcclusionStrength: 1
     - _Parallax: 0.02
     - _Radius: 0.36
@@ -83,7 +84,7 @@ Material:
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
-    - _Thickness: 0.05
+    - _Thickness: 0.1
     - _UVSec: 0
     - _ZWrite: 1
     m_Colors:
