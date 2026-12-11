@@ -52,7 +52,7 @@ public event Action<
         get;
         private set;
     }
-
+  public bool GameplayInputBlocked { get; set; }
     public bool IsReplayInput
     {
         get;
@@ -147,13 +147,22 @@ public event Action<
     SimulationTick = 0;
 }
 
-    public bool IsHeld(
-        PlayerInputButtons button
-    )
+public bool IsHeld(PlayerInputButtons button)
+{
+    const PlayerInputButtons dialogueMovement =
+        PlayerInputButtons.Up | PlayerInputButtons.Down |
+        PlayerInputButtons.Left | PlayerInputButtons.Right |
+        PlayerInputButtons.Focus;
+
+    PlayerInputButtons buttons = CurrentButtons;
+
+    if (GameplayInputBlocked)
     {
-        return
-            (CurrentButtons & button) != 0;
+        buttons &= dialogueMovement;
     }
+
+    return (buttons & button) != 0;
+}
 
     public void SetReplayInput(
         PlayerInputButtons buttons

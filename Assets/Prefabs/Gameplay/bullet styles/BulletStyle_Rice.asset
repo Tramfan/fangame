@@ -18,6 +18,7 @@ MonoBehaviour:
   visualScale: 0.2
   alignToMovement: 1
   rotationOffsetDegrees: 0
-  overrideHitbox: 0
-  hitboxRadius: 0.1
+  visualSpinDegreesPerSecond: 0
+  overrideHitbox: 1
+  hitboxRadius: 0.02
   hitboxOffset: {x: 0, y: 0}

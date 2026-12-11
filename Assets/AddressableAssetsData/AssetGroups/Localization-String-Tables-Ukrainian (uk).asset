@@ -21,6 +21,18 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-uk
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8b7064ecd84f3fb4886230c49c1cc757
+    m_Address: Dialogue_Speakers_uk
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-uk
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b19e08c0db32efd49af1c835ac344bcd
+    m_Address: Dialogue_Stage01_uk
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-uk
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 1
   m_Settings: {fileID: 11400000, guid: 19ccc9c09778fb245a6c05f0c97c417e, type: 2}
   m_SchemaSet:

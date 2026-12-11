@@ -13,7 +13,7 @@ public sealed class BattleFlowController : MonoBehaviour
 {
     [SerializeField]
     private BossPhaseController boss;
-
+  [SerializeField] private StageSequenceController stageSequence;
     [Header("Result Screens")]
     [SerializeField]
     private GameObject gameOverRoot;
@@ -129,24 +129,37 @@ ResultChanged?.Invoke(Result);
         Debug.Log("Game Over.", this);
     }
 
-    private void HandleBossCompleted(
-        BossPhaseController completedBoss
-    )
+    private void HandleBossCompleted(BossPhaseController completedBoss)
     {
-        if (Result != BattleResult.Running)
+        if (!IsRunning)
+        {
+            return;
+        }
+
+        if (stageSequence != null && stageSequence.TryPlayAfterBoss(FinishStage))
+        {
+            return;
+        }
+
+        FinishStage();
+    }
+
+    private void FinishStage()
+    {
+        if (!IsRunning)
         {
             return;
         }
 
         Result = BattleResult.Cleared;
-ResultChanged?.Invoke(Result);
+        ResultChanged?.Invoke(Result);
+
         if (stageClearRoot != null)
         {
             stageClearRoot.SetActive(true);
         }
 
         Time.timeScale = 0f;
-
         Debug.Log("Stage Clear.", this);
     }
 

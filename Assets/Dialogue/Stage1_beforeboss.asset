@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ea4697fd1745cb4aa354feb93126033, type: 3}
+  m_Name: Stage1_beforeboss
+  m_EditorClassIdentifier: Assembly-CSharp::StageDialogue
+  leftPortrait: {fileID: 0}
+  rightPortrait: {fileID: 0}
+  lines:
+  - Side: 0
+    Speaker: 
+    Text: 
+    LocalizedSpeaker:
+      m_TableReference:
+        m_TableCollectionName: GUID:a1e6b13537625e24487f7c86c066b2c7
+      m_TableEntryReference:
+        m_KeyId: 25474703360
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    LocalizedText:
+      m_TableReference:
+        m_TableCollectionName: GUID:1bccd3fd2b937e74898e069a1c86f274
+      m_TableEntryReference:
+        m_KeyId: 186674388992
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    Portrait: {fileID: 0}
+  - Side: 1
+    Speaker: 
+    Text: 
+    LocalizedSpeaker:
+      m_TableReference:
+        m_TableCollectionName: GUID:a1e6b13537625e24487f7c86c066b2c7
+      m_TableEntryReference:
+        m_KeyId: 16737968128
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    LocalizedText:
+      m_TableReference:
+        m_TableCollectionName: GUID:1bccd3fd2b937e74898e069a1c86f274
+      m_TableEntryReference:
+        m_KeyId: 188855427072
+        m_Key: 
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    Portrait: {fileID: 0}
+  references:
+    version: 2
+    RefIds: []

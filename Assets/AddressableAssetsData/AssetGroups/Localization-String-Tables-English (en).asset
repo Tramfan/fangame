@@ -15,8 +15,20 @@ MonoBehaviour:
   m_GroupName: Localization-String-Tables-English (en)
   m_GUID: b4205708ac4db8a479c802feea774af0
   m_SerializeEntries:
+  - m_GUID: 01d57d2646580ad4e99d75b24814bfa7
+    m_Address: Dialogue_Stage01_en
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3b183cbf31491aa42802752143ab4a85
     m_Address: UI_en
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b87d21e5d59736e4e9ca81f800597536
+    m_Address: Dialogue_Speakers_en
     m_ReadOnly: 1
     m_SerializedLabels:
     - Locale-en
